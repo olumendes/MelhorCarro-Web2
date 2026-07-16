@@ -617,6 +617,18 @@ export default function Index() {
     return imageUrl || "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop";
   };
 
+  const getImageSrc = (imageUrl: string): string => {
+    try {
+      const parsedUrl = new URL(imageUrl);
+      if (parsedUrl.hostname === "img.olx.com.br" && parsedUrl.protocol === "https:") {
+        return getApiUrl(`/api/image-proxy?url=${encodeURIComponent(imageUrl)}`);
+      }
+    } catch {
+      return "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop";
+    }
+    return imageUrl;
+  };
+
   const nextImage = (carId: string, totalImages: number) => {
     const current = imageIndexByCarId[carId] || 0;
     const next = (current + 1) % totalImages;
@@ -3020,7 +3032,7 @@ export default function Index() {
                           <>
                             <img
                               key={imageIndexByCarId[car.id] || 0}
-                              src={getCurrentCarImage(car) || "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop"}
+                              src={getImageSrc(getCurrentCarImage(car))}
                               alt={car.nome}
                               className="w-full h-40 sm:h-48 object-cover"
                               loading="lazy"
@@ -3321,7 +3333,7 @@ export default function Index() {
                                   <div className="relative">
                                     <img
                                       key={imageIndexByCarId[c.id] || 0}
-                                      src={getCurrentCarImage(c) || "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop"}
+                                      src={getImageSrc(getCurrentCarImage(c))}
                                       alt={c.nome}
                                       className="w-full h-36 object-cover"
                                       loading="lazy"
@@ -3429,7 +3441,7 @@ export default function Index() {
                     <div className="relative bg-gray-100 rounded-lg overflow-hidden">
                       <img
                         key={imageIndexByCarId[selectedCarForDetails.id] || 0}
-                        src={getCurrentCarImage(selectedCarForDetails) || "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop"}
+                        src={getImageSrc(getCurrentCarImage(selectedCarForDetails))}
                         alt={selectedCarForDetails.nome}
                         className="w-full h-96 object-cover"
                         loading="lazy"
@@ -3483,7 +3495,7 @@ export default function Index() {
                             }
                           >
                             <img
-                              src={img}
+                              src={getImageSrc(img)}
                               alt={`Foto ${idx + 1}`}
                               className="w-full h-full object-cover rounded"
                               onError={(e) => {
