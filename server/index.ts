@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import { handleDemo } from "./routes/demo";
 import { handleScraping, handleScrapingStop } from "./routes/scraping";
+import { handleImageProxy } from "./routes/image-proxy";
 
 export function createServer() {
   const app = express();
@@ -35,6 +36,7 @@ export function createServer() {
 
   // Example API routes
   app.get("/api/demo", handleDemo);
+  app.get("/api/image-proxy", handleImageProxy);
   app.post("/api/scraping", handleScraping);
   app.post("/api/scraping/stop", handleScrapingStop);
 
