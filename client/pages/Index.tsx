@@ -3011,12 +3011,7 @@ export default function Index() {
                   <Card
                     key={car.id}
                     className={`overflow-hidden hover:shadow-lg transition-shadow cursor-pointer ${isBestCar ? "border-2 border-green-500 shadow-lg" : ""}`}
-                    onClick={() => window.open(car.link || "#", "_blank")}
-                    onDoubleClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setSelectedCarForDetails(car);
-                    }}
+                    onDoubleClick={() => setSelectedCarForDetails(car)}
                   >
                     <div className="relative">
                       {(() => {
@@ -3079,9 +3074,10 @@ export default function Index() {
                       )}
                     </div>
                     <CardContent className="p-3 sm:p-4">
-                      <h3 className="font-semibold text-base sm:text-lg mb-2 text-gray-900 line-clamp-2">
+                      <h3 className="font-semibold text-base sm:text-lg mb-1 text-gray-900 line-clamp-2">
                         {car.nome}
                       </h3>
+                      <p className="text-xs text-gray-500 mb-2">Dê duplo clique para ver todos os detalhes</p>
 
                       {car.descricao && (
                         <p className="text-sm text-gray-600 mb-3 line-clamp-3 bg-gray-50 p-2 rounded">
@@ -3543,6 +3539,15 @@ export default function Index() {
                 </div>
               )}
 
+              {selectedCarForDetails.info && (
+                <div>
+                  <p className="text-sm text-gray-600 mb-2">Informações do anúncio</p>
+                  <p className="text-sm bg-gray-50 p-3 rounded whitespace-pre-wrap">
+                    {selectedCarForDetails.info}
+                  </p>
+                </div>
+              )}
+
               {/* Technical Specifications */}
               <div className="space-y-3">
                 <h3 className="font-semibold text-lg">Especificações Técnicas</h3>
@@ -3595,6 +3600,36 @@ export default function Index() {
                     <div className="bg-green-50 p-3 rounded">
                       <p className="text-xs text-gray-600">Versão</p>
                       <p className="font-semibold">{selectedCarForDetails.versao}</p>
+                    </div>
+                  )}
+                  {selectedCarForDetails.transmissao && (
+                    <div className="bg-indigo-50 p-3 rounded">
+                      <p className="text-xs text-gray-600">Transmissão</p>
+                      <p className="font-semibold">{selectedCarForDetails.transmissao}</p>
+                    </div>
+                  )}
+                  {selectedCarForDetails.tipoDirecao && (
+                    <div className="bg-pink-50 p-3 rounded">
+                      <p className="text-xs text-gray-600">Tipo de direção</p>
+                      <p className="font-semibold">{selectedCarForDetails.tipoDirecao}</p>
+                    </div>
+                  )}
+                  {selectedCarForDetails.tracao && (
+                    <div className="bg-orange-50 p-3 rounded">
+                      <p className="text-xs text-gray-600">Tração</p>
+                      <p className="font-semibold">{selectedCarForDetails.tracao}</p>
+                    </div>
+                  )}
+                  {selectedCarForDetails.situacao && (
+                    <div className="bg-gray-100 p-3 rounded">
+                      <p className="text-xs text-gray-600">Situação</p>
+                      <p className="font-semibold">{selectedCarForDetails.situacao}</p>
+                    </div>
+                  )}
+                  {selectedCarForDetails.tipo_veiculo && (
+                    <div className="bg-gray-100 p-3 rounded">
+                      <p className="text-xs text-gray-600">Tipo de veículo</p>
+                      <p className="font-semibold">{selectedCarForDetails.tipo_veiculo}</p>
                     </div>
                   )}
                 </div>

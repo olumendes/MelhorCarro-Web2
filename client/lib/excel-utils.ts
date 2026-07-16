@@ -260,135 +260,67 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
         const headers = jsonData[0].map((h: string) =>
           (h || "").toString().trim().toLowerCase(),
         );
+        const normalizedHeaders = headers.map((header) =>
+          header
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]+/g, " ")
+            .trim(),
+        );
         const cars: CarData[] = [];
 
         for (let i = 1; i < jsonData.length; i++) {
           const row = jsonData[i];
           if (!row || row.every((cell: any) => !cell)) continue;
 
-          const values = row.map((v: any) => (v || "").toString().trim());
-
-          // Extract multiple images (foto1, foto2, ... foto5 for OLX format)
-          const imagens: string[] = [];
-
-          // Try different column name patterns and collect all image columns
-          const photoPatterns = [
-            /foto\d+/i,
-            /imagem\d+/i,
-            /photo\d+/i,
-            /image\d+/i,
-            /url.*foto/i,
-            /url.*imagem/i,
-            /url.*photo/i,
-            /url.*image/i,
-          ];
-
-          // Find all columns that might contain photos
-          const photoColumns: { index: number; header: string; sortKey: number }[] = [];
-          headers.forEach((header, idx) => {
-            // Check if header matches photo patterns
-            const matchedPattern = photoPatterns.find(pattern => pattern.test(header));
-            if (matchedPattern) {
-              // Extract numeric suffix for sorting
-              const numMatch = header.match(/\d+/);
-              const sortKey = numMatch ? parseInt(numMatch[0]) : idx;
-              photoColumns.push({ index: idx, header, sortKey });
-            }
-          });
-
-          // Sort by numeric suffix to maintain order
-          photoColumns.sort((a, b) => a.sortKey - b.sortKey);
-
-          // Extract up to 5 images
-          photoColumns.slice(0, 5).forEach((col) => {
-            const photoUrl = values[col.index];
-            if (photoUrl && photoUrl.trim() && (photoUrl.startsWith('http') || photoUrl.includes('.'))) {
-              imagens.push(photoUrl);
-            }
-          });
+          const values = row.map((value: any) =>
+            value === null || value === undefined ? "" : value.toString().trim(),
+          );
+          const getValue = (...aliases: string[]) => {
+            const index = normalizedHeaders.findIndex((header) =>
+              aliases.includes(header),
+            );
+            return index >= 0 ? values[index] || undefined : undefined;
+          };
+          const imagens = normalizedHeaders
+            .map((header, index) => ({
+              header,
+              index,
+              order: Number(header.match(/\d+/)?.[0]) || index,
+            }))
+            .filter(({ header }) => /\b(foto|imagem|photo|image)s?\b/.test(header))
+            .sort((a, b) => a.order - b.order)
+            .map(({ index }) => values[index])
+            .filter((url): url is string => Boolean(url && /^https?:\/\//i.test(url)))
+            .filter((url, index, list) => list.indexOf(url) === index)
+            .slice(0, 5);
 
           const car: CarData = {
             id: `imported-${i}-${Date.now()}`,
-            nome:
-              values[headers.indexOf("nome do carro")] ||
-              values[headers.indexOf("nome")] ||
-              values[headers.indexOf("título")] ||
-              values[headers.indexOf("title")] ||
-              `Carro ${i}`,
-            valor:
-              values[headers.indexOf("valor")] ||
-              values[headers.indexOf("preço")] ||
-              values[headers.indexOf("price")] ||
-              "N/A",
-            km:
-              values[headers.indexOf("km")] ||
-              values[headers.indexOf("quilometragem")] ||
-              values[headers.indexOf("mileage")] ||
-              "N/A",
-            localizacao:
-              values[headers.indexOf("localização")] ||
-              values[headers.indexOf("local")] ||
-              values[headers.indexOf("location")] ||
-              values[headers.indexOf("cidade")] ||
-              "N/A",
-            portal:
-              values[headers.indexOf("portal")] ||
-              values[headers.indexOf("fonte")] ||
-              values[headers.indexOf("source")] ||
-              "OLX", // Default to OLX
-            link:
-              values[headers.indexOf("link")] ||
-              values[headers.indexOf("url")] ||
-              "#",
-            imagem:
-              imagens[0] ||
-              values[headers.indexOf("imagem")] ||
-              values[headers.indexOf("image")] ||
-              values[headers.indexOf("foto")] ||
-              "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop",
+            nome: getValue("nome do carro", "nome", "titulo", "title", "veiculo", "anuncio") || `Carro ${i}`,
+            valor: getValue("valor", "preco", "price") || "N/A",
+            km: getValue("km", "quilometragem", "mileage", "odometro") || "N/A",
+            localizacao: getValue("localizacao", "local", "location", "cidade", "cidade uf") || "N/A",
+            portal: getValue("portal", "fonte", "source") || "OLX",
+            link: getValue("link", "url", "url do anuncio", "link do anuncio") || "#",
+            imagem: imagens[0] || getValue("imagem", "image", "foto", "photo", "url da imagem", "url imagem") || "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop",
             imagens: imagens.length > 0 ? imagens : undefined,
-            ano:
-              values[headers.indexOf("ano")] ||
-              values[headers.indexOf("year")] ||
-              undefined,
-            info:
-              values[headers.indexOf("info")] ||
-              values[headers.indexOf("informações")] ||
-              values[headers.indexOf("detalhes")] ||
-              undefined,
-            potenciaMotor:
-              values[headers.indexOf("potência do motor")] ||
-              values[headers.indexOf("potenciamotor")] ||
-              values[headers.indexOf("motor power")] ||
-              undefined,
-            tipoDirecao:
-              values[headers.indexOf("tipo de direção")] ||
-              values[headers.indexOf("tipodirecao")] ||
-              values[headers.indexOf("steering type")] ||
-              undefined,
-            cambio:
-              values[headers.indexOf("câmbio")] ||
-              values[headers.indexOf("cambio")] ||
-              values[headers.indexOf("transmission")] ||
-              undefined,
-            descricao:
-              values[headers.indexOf("descrição")] ||
-              values[headers.indexOf("descricao")] ||
-              values[headers.indexOf("description")] ||
-              undefined,
-            combustivel:
-              values[headers.indexOf("combustível")] ||
-              values[headers.indexOf("combustivel")] ||
-              values[headers.indexOf("fuel")] ||
-              undefined,
-            portas:
-              values[headers.indexOf("portas")] ||
-              values[headers.indexOf("doors")] ||
-              undefined,
-            transmissao:
-              values[headers.indexOf("transmissão")] ||
-              values[headers.indexOf("transmissao")] ||
-              undefined,
+            ano: getValue("ano", "year", "ano modelo"),
+            info: getValue("info", "informacoes", "detalhes"),
+            potenciaMotor: getValue("potencia do motor", "potenciamotor", "motor power", "potencia"),
+            tipoDirecao: getValue("tipo de direcao", "tipodirecao", "steering type"),
+            cambio: getValue("cambio", "transmission", "transmissao"),
+            descricao: getValue("descricao", "description"),
+            combustivel: getValue("combustivel", "fuel"),
+            portas: getValue("portas", "doors"),
+            transmissao: getValue("transmissao", "transmission"),
+            cor: getValue("cor", "color"),
+            motor: getValue("motor", "motorizacao", "engine"),
+            direcao: getValue("direcao", "steering"),
+            tracao: getValue("tracao", "traction"),
+            situacao: getValue("situacao", "condicao", "condition"),
+            versao: getValue("versao", "version"),
+            tipo_veiculo: getValue("tipo de veiculo", "tipo veiculo", "vehicle type"),
             likes: 0,
             dislikes: 0,
             tags: [],
