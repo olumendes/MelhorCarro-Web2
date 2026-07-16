@@ -290,8 +290,10 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
             }))
             .filter(({ header }) => /\b(foto|imagem|photo|image)s?\b/.test(header))
             .sort((a, b) => a.order - b.order)
-            .map(({ index }) => values[index])
-            .filter((url): url is string => Boolean(url && /^https?:\/\//i.test(url)))
+            .flatMap(({ index }) =>
+              values[index]?.match(/https?:\/\/[^\s,;]+/gi) || [],
+            )
+            .map((url) => url.replace(/[.)]+$/, ""))
             .filter((url, index, list) => list.indexOf(url) === index)
             .slice(0, 5);
 
