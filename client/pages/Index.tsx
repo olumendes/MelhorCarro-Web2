@@ -196,6 +196,17 @@ export default function Index() {
   const [originalImportedData, setOriginalImportedData] = React.useState<
     CarData[]
   >([]);
+  const colorOptions = React.useMemo(
+    () =>
+      Array.from(
+        new Set(
+          [...COR_OPTIONS, ...originalImportedData.map((car) => car.cor || "")].filter(
+            Boolean,
+          ),
+        ),
+      ),
+    [originalImportedData],
+  );
   const [isLoading, setIsLoading] = React.useState(false);
   const abortControllerRef = React.useRef<AbortController | null>(null);
   const wsRef = React.useRef<WebSocket | null>(null);
@@ -1826,7 +1837,7 @@ export default function Index() {
                       }))
                     }
                   >
-                    {COR_OPTIONS.map((opt) => (
+                    {colorOptions.map((opt) => (
                       <option key={opt} value={opt}>
                         {opt || "Todas"}
                       </option>
@@ -2535,7 +2546,7 @@ export default function Index() {
                         setFilters((p) => ({ ...p, cor: e.target.value }))
                       }
                     >
-                      {COR_OPTIONS.map((opt) => (
+                      {colorOptions.map((opt) => (
                         <option key={opt} value={opt}>
                           {opt || "Todas"}
                         </option>
@@ -3153,6 +3164,11 @@ export default function Index() {
                               <span className="font-semibold">
                                 🏎️ {car.potenciaMotor}
                               </span>
+                            </div>
+                          )}
+                          {car.cor && (
+                            <div className="flex items-center text-sm text-gray-700 bg-yellow-50 px-2 py-1 rounded">
+                              <span className="font-semibold">🎨 {car.cor}</span>
                             </div>
                           )}
                           {car.direcao && (
