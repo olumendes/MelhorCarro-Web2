@@ -7,6 +7,7 @@ export interface CarData {
   km: string;
   localizacao: string;
   imagem: string;
+  imagens?: string[]; // Array of up to 5 photos for OLX imports
   link: string;
   portal: string;
   ano?: string;
@@ -267,6 +268,45 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
 
           const values = row.map((v: any) => (v || "").toString().trim());
 
+          // Extract multiple images (foto1, foto2, ... foto5 for OLX format)
+          const imagens: string[] = [];
+
+          // Try different column name patterns and collect all image columns
+          const photoPatterns = [
+            /foto\d+/i,
+            /imagem\d+/i,
+            /photo\d+/i,
+            /image\d+/i,
+            /url.*foto/i,
+            /url.*imagem/i,
+            /url.*photo/i,
+            /url.*image/i,
+          ];
+
+          // Find all columns that might contain photos
+          const photoColumns: { index: number; header: string; sortKey: number }[] = [];
+          headers.forEach((header, idx) => {
+            // Check if header matches photo patterns
+            const matchedPattern = photoPatterns.find(pattern => pattern.test(header));
+            if (matchedPattern) {
+              // Extract numeric suffix for sorting
+              const numMatch = header.match(/\d+/);
+              const sortKey = numMatch ? parseInt(numMatch[0]) : idx;
+              photoColumns.push({ index: idx, header, sortKey });
+            }
+          });
+
+          // Sort by numeric suffix to maintain order
+          photoColumns.sort((a, b) => a.sortKey - b.sortKey);
+
+          // Extract up to 5 images
+          photoColumns.slice(0, 5).forEach((col) => {
+            const photoUrl = values[col.index];
+            if (photoUrl && photoUrl.trim() && (photoUrl.startsWith('http') || photoUrl.includes('.'))) {
+              imagens.push(photoUrl);
+            }
+          });
+
           const car: CarData = {
             id: `imported-${i}-${Date.now()}`,
             nome:
@@ -295,16 +335,18 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
               values[headers.indexOf("portal")] ||
               values[headers.indexOf("fonte")] ||
               values[headers.indexOf("source")] ||
-              "Importado",
+              "OLX", // Default to OLX
             link:
               values[headers.indexOf("link")] ||
               values[headers.indexOf("url")] ||
               "#",
             imagem:
+              imagens[0] ||
               values[headers.indexOf("imagem")] ||
               values[headers.indexOf("image")] ||
               values[headers.indexOf("foto")] ||
               "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop",
+            imagens: imagens.length > 0 ? imagens : undefined,
             ano:
               values[headers.indexOf("ano")] ||
               values[headers.indexOf("year")] ||
