@@ -479,30 +479,27 @@ export default function Index() {
   >("all");
 
   const displayedListings = React.useMemo(() => {
+    let listings: CarData[];
+
     if (activeTab === "all") {
-      if (scoredCars.length > 0) {
-        return scoredCars;
-      }
-      return carListings;
+      listings = scoredCars.length > 0 ? scoredCars : carListings;
+    } else {
+      const archived = Object.values(archivedRef.current || {});
+      listings = archived
+        .filter((car) =>
+          activeTab === "liked"
+            ? (metaRef.current[car.id]?.likes || 0) > 0
+            : (metaRef.current[car.id]?.dislikes || 0) > 0,
+        )
+        .sort((a, b) => {
+          const aCount = metaRef.current[a.id]?.[activeTab === "liked" ? "likes" : "dislikes"] || 0;
+          const bCount = metaRef.current[b.id]?.[activeTab === "liked" ? "likes" : "dislikes"] || 0;
+          return bCount - aCount;
+        });
     }
-    const archived = Object.values(archivedRef.current || {});
-    if (activeTab === "liked") {
-      return archived
-        .filter((c) => (metaRef.current[c.id]?.likes || 0) > 0)
-        .sort(
-          (a, b) =>
-            (metaRef.current[b.id]?.likes || 0) -
-            (metaRef.current[a.id]?.likes || 0),
-        );
-    }
-    return archived
-      .filter((c) => (metaRef.current[c.id]?.dislikes || 0) > 0)
-      .sort(
-        (a, b) =>
-          (metaRef.current[b.id]?.dislikes || 0) -
-          (metaRef.current[a.id]?.dislikes || 0),
-      );
-  }, [carListings, scoredCars, activeTab, archiveVersion]);
+
+    return sortCarListings(listings, sortBy, sortDirection);
+  }, [carListings, scoredCars, activeTab, archiveVersion, sortBy, sortDirection]);
 
   const persistArchived = () => {
     try {
@@ -727,11 +724,11 @@ export default function Index() {
   };
 
   // Sorting function
-  const sortCarListings = (
+  function sortCarListings(
     cars: CarData[],
     sortBy: SortOption,
     direction: SortDirection,
-  ): CarData[] => {
+  ): CarData[] {
     if (sortBy === "none") return cars;
 
     return [...cars].sort((a, b) => {
@@ -765,17 +762,7 @@ export default function Index() {
         return bValue - aValue;
       }
     });
-  };
-
-  // Apply sorting whenever carListings or sort options change
-  React.useEffect(() => {
-    if (carListings.length > 0 && sortBy !== "none") {
-      const sortedCars = sortCarListings(carListings, sortBy, sortDirection);
-      if (JSON.stringify(sortedCars) !== JSON.stringify(carListings)) {
-        setListingsWithMeta(sortedCars);
-      }
-    }
-  }, [carListings, sortBy, sortDirection]);
+  }
 
   const filterImportedData = (data: CarData[]) => {
     return data.filter((car) => {
