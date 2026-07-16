@@ -104,6 +104,30 @@
     @apply bg-background text-foreground overflow-x-hidden;
   }
 
+  .dark .bg-white,
+  .dark .bg-white\/95 {
+    background-color: hsl(var(--card));
+  }
+
+  .dark .bg-gray-50 {
+    background-color: hsl(var(--muted));
+  }
+
+  .dark .bg-gray-100 {
+    background-color: hsl(var(--secondary));
+  }
+
+  .dark .text-gray-900,
+  .dark .text-gray-800,
+  .dark .text-gray-700 {
+    color: hsl(var(--foreground));
+  }
+
+  .dark .text-gray-600,
+  .dark .text-gray-500 {
+    color: hsl(var(--muted-foreground));
+  }
+
   html, body, #root {
     width: 100%;
     max-width: 100%;

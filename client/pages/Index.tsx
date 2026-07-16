@@ -11,6 +11,9 @@ import {
   Gauge,
   AlertCircle,
   ChevronDown,
+  Moon,
+  Sun,
+  Trophy,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
@@ -208,6 +211,7 @@ export default function Index() {
     [originalImportedData],
   );
   const [isLoading, setIsLoading] = React.useState(false);
+  const [isDarkMode, setIsDarkMode] = React.useState(false);
   const abortControllerRef = React.useRef<AbortController | null>(null);
   const wsRef = React.useRef<WebSocket | null>(null);
   const [sessionId, setSessionId] = React.useState<string | null>(null);
@@ -405,6 +409,17 @@ export default function Index() {
       );
     } catch (e) {}
   };
+
+  React.useEffect(() => {
+    const dark = localStorage.getItem("mc:theme") === "dark";
+    setIsDarkMode(dark);
+    document.documentElement.classList.toggle("dark", dark);
+  }, []);
+
+  React.useEffect(() => {
+    document.documentElement.classList.toggle("dark", isDarkMode);
+    localStorage.setItem("mc:theme", isDarkMode ? "dark" : "light");
+  }, [isDarkMode]);
 
   React.useEffect(() => {
     persistSettings();
@@ -1398,16 +1413,16 @@ export default function Index() {
   const closeCompare = () => setShowCompareSheet(false);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-slate-950 dark:to-slate-900 transition-colors">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b">
+      <header className="bg-white/95 dark:bg-slate-900/95 shadow-sm border-b backdrop-blur">
         <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2 sm:space-x-3">
               <div className="p-1.5 sm:p-2 bg-blue-600 rounded-lg">
                 <Car className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
                 MelhorCarro
               </h1>
             </div>
@@ -1429,7 +1444,19 @@ export default function Index() {
                 <span className="sm:hidden">Importar</span>
               </label>
               <Button asChild variant="outline" size="sm">
-                <Link to="/ranking">Ranking</Link>
+                <Link to="/ranking" className="flex items-center gap-2">
+                  <Trophy className="h-4 w-4" />
+                  <span>Ranking</span>
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setIsDarkMode((dark) => !dark)}
+                aria-label={isDarkMode ? "Ativar modo claro" : "Ativar modo escuro"}
+                title={isDarkMode ? "Modo claro" : "Modo escuro"}
+              >
+                {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
