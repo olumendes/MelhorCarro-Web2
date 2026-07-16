@@ -23,6 +23,7 @@ export interface CarData {
   situacao?: string;
   versao?: string;
   tipo_veiculo?: string;
+  carroceria?: string;
   historico?: boolean;
   vistoriado?: boolean;
   blindado?: boolean;
@@ -301,7 +302,7 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
             id: `imported-${i}-${Date.now()}`,
             nome: getValue("nome do carro", "nome", "titulo", "title", "veiculo", "anuncio") || `Carro ${i}`,
             valor: getValue("valor", "preco", "price") || "N/A",
-            km: getValue("km", "quilometragem", "mileage", "odometro") || "N/A",
+            km: getValue("km", "quilometragem", "mileage", "odometro", "data") || "N/A",
             localizacao: getValue("localizacao", "local", "location", "cidade", "cidade uf") || "N/A",
             portal: getValue("portal", "fonte", "source") || "OLX",
             link: getValue("link", "url", "url do anuncio", "link do anuncio") || "#",
@@ -309,20 +310,21 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
             imagens: imagens.length > 0 ? imagens : undefined,
             ano: getValue("ano", "year", "ano modelo"),
             info: getValue("info", "informacoes", "detalhes"),
-            potenciaMotor: getValue("potencia do motor", "potenciamotor", "motor power", "potencia"),
+            potenciaMotor: getValue("potencia do motor", "potenciamotor", "motor power", "potencia", "data 8"),
             tipoDirecao: getValue("tipo de direcao", "tipodirecao", "steering type"),
             cambio: getValue("cambio", "transmission", "transmissao"),
             descricao: getValue("descricao", "description"),
             combustivel: getValue("combustivel", "fuel"),
             portas: getValue("portas", "doors"),
             transmissao: getValue("transmissao", "transmission"),
-            cor: getValue("cor", "color"),
+            cor: getValue("cor", "color", "data 3"),
             motor: getValue("motor", "motorizacao", "engine"),
             direcao: getValue("direcao", "steering"),
             tracao: getValue("tracao", "traction"),
             situacao: getValue("situacao", "condicao", "condition"),
             versao: getValue("versao", "version"),
             tipo_veiculo: getValue("tipo de veiculo", "tipo veiculo", "vehicle type"),
+            carroceria: getValue("carroceria", "body type", "data 14"),
             likes: 0,
             dislikes: 0,
             tags: [],

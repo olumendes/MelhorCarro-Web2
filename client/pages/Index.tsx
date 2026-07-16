@@ -861,7 +861,7 @@ export default function Index() {
 
       // Filter by body type (only if provided)
       if (filters.carroceria && filters.carroceria.trim()) {
-        const bodyMatch = car.nome
+        const bodyMatch = `${car.carroceria || ""} ${car.nome}`
           .toLowerCase()
           .includes(filters.carroceria.toLowerCase());
         if (!bodyMatch) return false;
