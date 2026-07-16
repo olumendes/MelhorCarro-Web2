@@ -270,16 +270,40 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
 
           // Extract multiple images (foto1, foto2, ... foto5 for OLX format)
           const imagens: string[] = [];
-          for (let photoIdx = 1; photoIdx <= 5; photoIdx++) {
-            const photoUrl =
-              values[headers.indexOf(`foto${photoIdx}`)] ||
-              values[headers.indexOf(`imagem${photoIdx}`)] ||
-              values[headers.indexOf(`photo${photoIdx}`)] ||
-              values[headers.indexOf(`image${photoIdx}`)];
-            if (photoUrl) {
+
+          // Try different column name patterns
+          const photoPatterns = [
+            /^foto\d+$/i,
+            /^imagem\d+$/i,
+            /^photo\d+$/i,
+            /^image\d+$/i,
+            /^url foto\d+$/i,
+            /^url imagem\d+$/i,
+            /^image url\d+$/i,
+          ];
+
+          // Find all columns that match photo patterns
+          const photoColumns: { index: number; header: string }[] = [];
+          headers.forEach((header, idx) => {
+            if (photoPatterns.some(pattern => pattern.test(header))) {
+              photoColumns.push({ index: idx, header });
+            }
+          });
+
+          // Sort by the numeric suffix to maintain order
+          photoColumns.sort((a, b) => {
+            const numA = parseInt(a.header.replace(/\D/g, '')) || 999;
+            const numB = parseInt(b.header.replace(/\D/g, '')) || 999;
+            return numA - numB;
+          });
+
+          // Extract up to 5 images
+          photoColumns.slice(0, 5).forEach((col) => {
+            const photoUrl = values[col.index];
+            if (photoUrl && photoUrl.trim()) {
               imagens.push(photoUrl);
             }
-          }
+          });
 
           const car: CarData = {
             id: `imported-${i}-${Date.now()}`,

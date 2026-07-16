@@ -607,7 +607,9 @@ export default function Index() {
   const getCurrentCarImage = (car: CarData): string => {
     const images = getCarImages(car);
     const currentIndex = imageIndexByCarId[car.id] || 0;
-    return images[Math.min(currentIndex, images.length - 1)];
+    const safeIndex = Math.min(currentIndex, images.length - 1);
+    const imageUrl = images[safeIndex];
+    return imageUrl || "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop";
   };
 
   const nextImage = (carId: string, totalImages: number) => {
@@ -3012,13 +3014,17 @@ export default function Index() {
                         return (
                           <>
                             <img
-                              src={getCurrentCarImage(car)}
+                              key={imageIndexByCarId[car.id] || 0}
+                              src={getCurrentCarImage(car) || "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop"}
                               alt={car.nome}
                               className="w-full h-40 sm:h-48 object-cover"
+                              loading="lazy"
                               onError={(e) => {
                                 const img = e.target as HTMLImageElement;
-                                img.src =
-                                  "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop";
+                                if (!img.src.includes("unsplash.com")) {
+                                  img.src =
+                                    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop";
+                                }
                               }}
                             />
                             {images.length > 1 && (
@@ -3308,13 +3314,17 @@ export default function Index() {
                                 return (
                                   <div className="relative">
                                     <img
-                                      src={getCurrentCarImage(c)}
+                                      key={imageIndexByCarId[c.id] || 0}
+                                      src={getCurrentCarImage(c) || "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop"}
                                       alt={c.nome}
                                       className="w-full h-36 object-cover"
+                                      loading="lazy"
                                       onError={(e) => {
                                         const img = e.target as HTMLImageElement;
-                                        img.src =
-                                          "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop";
+                                        if (!img.src.includes("unsplash.com")) {
+                                          img.src =
+                                            "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop";
+                                        }
                                       }}
                                     />
                                     {images.length > 1 && (
