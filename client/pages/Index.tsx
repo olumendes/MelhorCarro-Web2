@@ -717,11 +717,11 @@ export default function Index() {
   };
 
   // Helper function to extract numeric value for sorting
-  const extractNumericValue = (value: unknown): number => {
+  function extractNumericValue(value: unknown): number {
     if (value === null || value === undefined || value === "") return 0;
     const numbers = String(value).replace(/[^\d]/g, "");
     return numbers ? parseInt(numbers, 10) : 0;
-  };
+  }
 
   // Sorting function
   function sortCarListings(
