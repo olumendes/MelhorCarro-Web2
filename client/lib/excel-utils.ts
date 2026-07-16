@@ -271,36 +271,38 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
           // Extract multiple images (foto1, foto2, ... foto5 for OLX format)
           const imagens: string[] = [];
 
-          // Try different column name patterns
+          // Try different column name patterns and collect all image columns
           const photoPatterns = [
-            /^foto\d+$/i,
-            /^imagem\d+$/i,
-            /^photo\d+$/i,
-            /^image\d+$/i,
-            /^url foto\d+$/i,
-            /^url imagem\d+$/i,
-            /^image url\d+$/i,
+            /foto\d+/i,
+            /imagem\d+/i,
+            /photo\d+/i,
+            /image\d+/i,
+            /url.*foto/i,
+            /url.*imagem/i,
+            /url.*photo/i,
+            /url.*image/i,
           ];
 
-          // Find all columns that match photo patterns
-          const photoColumns: { index: number; header: string }[] = [];
+          // Find all columns that might contain photos
+          const photoColumns: { index: number; header: string; sortKey: number }[] = [];
           headers.forEach((header, idx) => {
-            if (photoPatterns.some(pattern => pattern.test(header))) {
-              photoColumns.push({ index: idx, header });
+            // Check if header matches photo patterns
+            const matchedPattern = photoPatterns.find(pattern => pattern.test(header));
+            if (matchedPattern) {
+              // Extract numeric suffix for sorting
+              const numMatch = header.match(/\d+/);
+              const sortKey = numMatch ? parseInt(numMatch[0]) : idx;
+              photoColumns.push({ index: idx, header, sortKey });
             }
           });
 
-          // Sort by the numeric suffix to maintain order
-          photoColumns.sort((a, b) => {
-            const numA = parseInt(a.header.replace(/\D/g, '')) || 999;
-            const numB = parseInt(b.header.replace(/\D/g, '')) || 999;
-            return numA - numB;
-          });
+          // Sort by numeric suffix to maintain order
+          photoColumns.sort((a, b) => a.sortKey - b.sortKey);
 
           // Extract up to 5 images
           photoColumns.slice(0, 5).forEach((col) => {
             const photoUrl = values[col.index];
-            if (photoUrl && photoUrl.trim()) {
+            if (photoUrl && photoUrl.trim() && (photoUrl.startsWith('http') || photoUrl.includes('.'))) {
               imagens.push(photoUrl);
             }
           });

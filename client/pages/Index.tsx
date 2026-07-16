@@ -259,6 +259,11 @@ export default function Index() {
     Record<string, number>
   >({});
 
+  // Modal state for car details
+  const [selectedCarForDetails, setSelectedCarForDetails] = React.useState<
+    CarData | null
+  >(null);
+
   // API base (set at build time via VITE_API_BASE_URL). If empty, uses relative path.
   const API_BASE = ((import.meta.env as any).VITE_API_BASE_URL || "").trim();
   const getApiUrl = (path: string) => {
@@ -3007,6 +3012,11 @@ export default function Index() {
                     key={car.id}
                     className={`overflow-hidden hover:shadow-lg transition-shadow cursor-pointer ${isBestCar ? "border-2 border-green-500 shadow-lg" : ""}`}
                     onClick={() => window.open(car.link || "#", "_blank")}
+                    onDoubleClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setSelectedCarForDetails(car);
+                    }}
                   >
                     <div className="relative">
                       {(() => {
@@ -3398,6 +3408,214 @@ export default function Index() {
         className="hidden"
         aria-label="Importar arquivo Excel ou CSV"
       />
+
+      {/* Car Details Modal */}
+      {selectedCarForDetails && (
+        <Sheet
+          open={!!selectedCarForDetails}
+          onOpenChange={(open) => {
+            if (!open) setSelectedCarForDetails(null);
+          }}
+        >
+          <SheetContent side="right" className="w-full sm:max-w-2xl h-full overflow-y-auto">
+            <SheetHeader>
+              <SheetTitle className="text-2xl">{selectedCarForDetails.nome}</SheetTitle>
+              <SheetDescription>{selectedCarForDetails.portal}</SheetDescription>
+            </SheetHeader>
+
+            <div className="mt-6 space-y-6">
+              {/* Images Carousel */}
+              {(() => {
+                const images = getCarImages(selectedCarForDetails);
+                return (
+                  <div className="space-y-3">
+                    <h3 className="font-semibold text-lg">Fotos</h3>
+                    <div className="relative bg-gray-100 rounded-lg overflow-hidden">
+                      <img
+                        key={imageIndexByCarId[selectedCarForDetails.id] || 0}
+                        src={getCurrentCarImage(selectedCarForDetails) || "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop"}
+                        alt={selectedCarForDetails.nome}
+                        className="w-full h-96 object-cover"
+                        loading="lazy"
+                        onError={(e) => {
+                          const img = e.target as HTMLImageElement;
+                          if (!img.src.includes("unsplash.com")) {
+                            img.src =
+                              "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop";
+                          }
+                        }}
+                      />
+                      {images.length > 1 && (
+                        <>
+                          <button
+                            className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-colors"
+                            onClick={() =>
+                              prevImage(selectedCarForDetails.id, images.length)
+                            }
+                          >
+                            ❮
+                          </button>
+                          <button
+                            className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-colors"
+                            onClick={() =>
+                              nextImage(selectedCarForDetails.id, images.length)
+                            }
+                          >
+                            ❯
+                          </button>
+                          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white text-sm px-3 py-2 rounded">
+                            {(imageIndexByCarId[selectedCarForDetails.id] || 0) + 1}/{images.length}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                    {images.length > 1 && (
+                      <div className="flex gap-2 overflow-x-auto">
+                        {images.map((img, idx) => (
+                          <button
+                            key={idx}
+                            className={`flex-shrink-0 w-20 h-20 rounded border-2 transition-colors ${
+                              idx === (imageIndexByCarId[selectedCarForDetails.id] || 0)
+                                ? "border-blue-500"
+                                : "border-gray-300"
+                            }`}
+                            onClick={() =>
+                              setImageIndexByCarId((prev) => ({
+                                ...prev,
+                                [selectedCarForDetails.id]: idx,
+                              }))
+                            }
+                          >
+                            <img
+                              src={img}
+                              alt={`Foto ${idx + 1}`}
+                              className="w-full h-full object-cover rounded"
+                              onError={(e) => {
+                                const imgEl = e.target as HTMLImageElement;
+                                imgEl.src =
+                                  "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=100&h=100&fit=crop";
+                              }}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* Main Info */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <p className="text-sm text-gray-600">Valor</p>
+                  <p className="text-2xl font-bold text-green-600">
+                    {selectedCarForDetails.valor}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm text-gray-600">KM</p>
+                  <p className="text-2xl font-bold">{selectedCarForDetails.km}</p>
+                </div>
+              </div>
+
+              {/* Location and Basic Info */}
+              <div className="space-y-4">
+                <div>
+                  <p className="text-sm text-gray-600 mb-1">Localização</p>
+                  <p className="font-semibold">{selectedCarForDetails.localizacao}</p>
+                </div>
+
+                {selectedCarForDetails.ano && (
+                  <div>
+                    <p className="text-sm text-gray-600 mb-1">Ano</p>
+                    <p className="font-semibold">{selectedCarForDetails.ano}</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Description */}
+              {selectedCarForDetails.descricao && (
+                <div>
+                  <p className="text-sm text-gray-600 mb-2">Descrição</p>
+                  <p className="text-sm bg-gray-50 p-3 rounded whitespace-pre-wrap">
+                    {selectedCarForDetails.descricao}
+                  </p>
+                </div>
+              )}
+
+              {/* Technical Specifications */}
+              <div className="space-y-3">
+                <h3 className="font-semibold text-lg">Especificações Técnicas</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {selectedCarForDetails.combustivel && (
+                    <div className="bg-blue-50 p-3 rounded">
+                      <p className="text-xs text-gray-600">Combustível</p>
+                      <p className="font-semibold">{selectedCarForDetails.combustivel}</p>
+                    </div>
+                  )}
+                  {selectedCarForDetails.portas && (
+                    <div className="bg-purple-50 p-3 rounded">
+                      <p className="text-xs text-gray-600">Portas</p>
+                      <p className="font-semibold">{selectedCarForDetails.portas}</p>
+                    </div>
+                  )}
+                  {selectedCarForDetails.cambio && (
+                    <div className="bg-indigo-50 p-3 rounded">
+                      <p className="text-xs text-gray-600">Câmbio</p>
+                      <p className="font-semibold">{selectedCarForDetails.cambio}</p>
+                    </div>
+                  )}
+                  {selectedCarForDetails.motor && (
+                    <div className="bg-cyan-50 p-3 rounded">
+                      <p className="text-xs text-gray-600">Motor</p>
+                      <p className="font-semibold">{selectedCarForDetails.motor}</p>
+                    </div>
+                  )}
+                  {selectedCarForDetails.potenciaMotor && (
+                    <div className="bg-cyan-50 p-3 rounded">
+                      <p className="text-xs text-gray-600">Potência</p>
+                      <p className="font-semibold">
+                        {selectedCarForDetails.potenciaMotor}
+                      </p>
+                    </div>
+                  )}
+                  {selectedCarForDetails.direcao && (
+                    <div className="bg-pink-50 p-3 rounded">
+                      <p className="text-xs text-gray-600">Direção</p>
+                      <p className="font-semibold">{selectedCarForDetails.direcao}</p>
+                    </div>
+                  )}
+                  {selectedCarForDetails.cor && (
+                    <div className="bg-yellow-50 p-3 rounded">
+                      <p className="text-xs text-gray-600">Cor</p>
+                      <p className="font-semibold">{selectedCarForDetails.cor}</p>
+                    </div>
+                  )}
+                  {selectedCarForDetails.versao && (
+                    <div className="bg-green-50 p-3 rounded">
+                      <p className="text-xs text-gray-600">Versão</p>
+                      <p className="font-semibold">{selectedCarForDetails.versao}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Link */}
+              {selectedCarForDetails.link && selectedCarForDetails.link !== "#" && (
+                <Button
+                  onClick={() =>
+                    window.open(selectedCarForDetails.link, "_blank")
+                  }
+                  className="w-full"
+                  size="lg"
+                >
+                  Abrir no {selectedCarForDetails.portal}
+                </Button>
+              )}
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
     </div>
   );
 }
