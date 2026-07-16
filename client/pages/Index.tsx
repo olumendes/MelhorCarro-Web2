@@ -11,6 +11,9 @@ import {
   Gauge,
   AlertCircle,
   ChevronDown,
+  Moon,
+  Sun,
+  Trophy,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
@@ -196,7 +199,19 @@ export default function Index() {
   const [originalImportedData, setOriginalImportedData] = React.useState<
     CarData[]
   >([]);
+  const colorOptions = React.useMemo(
+    () =>
+      Array.from(
+        new Set(
+          [...COR_OPTIONS, ...originalImportedData.map((car) => car.cor || "")].filter(
+            Boolean,
+          ),
+        ),
+      ),
+    [originalImportedData],
+  );
   const [isLoading, setIsLoading] = React.useState(false);
+  const [isDarkMode, setIsDarkMode] = React.useState(false);
   const abortControllerRef = React.useRef<AbortController | null>(null);
   const wsRef = React.useRef<WebSocket | null>(null);
   const [sessionId, setSessionId] = React.useState<string | null>(null);
@@ -396,6 +411,17 @@ export default function Index() {
   };
 
   React.useEffect(() => {
+    const dark = localStorage.getItem("mc:theme") === "dark";
+    setIsDarkMode(dark);
+    document.documentElement.classList.toggle("dark", dark);
+  }, []);
+
+  React.useEffect(() => {
+    document.documentElement.classList.toggle("dark", isDarkMode);
+    localStorage.setItem("mc:theme", isDarkMode ? "dark" : "light");
+  }, [isDarkMode]);
+
+  React.useEffect(() => {
     persistSettings();
   }, [forbiddenWords, userTags, ignoreForbidden, selectedSites]);
 
@@ -468,30 +494,27 @@ export default function Index() {
   >("all");
 
   const displayedListings = React.useMemo(() => {
+    let listings: CarData[];
+
     if (activeTab === "all") {
-      if (scoredCars.length > 0) {
-        return scoredCars;
-      }
-      return carListings;
+      listings = scoredCars.length > 0 ? scoredCars : carListings;
+    } else {
+      const archived = Object.values(archivedRef.current || {});
+      listings = archived
+        .filter((car) =>
+          activeTab === "liked"
+            ? (metaRef.current[car.id]?.likes || 0) > 0
+            : (metaRef.current[car.id]?.dislikes || 0) > 0,
+        )
+        .sort((a, b) => {
+          const aCount = metaRef.current[a.id]?.[activeTab === "liked" ? "likes" : "dislikes"] || 0;
+          const bCount = metaRef.current[b.id]?.[activeTab === "liked" ? "likes" : "dislikes"] || 0;
+          return bCount - aCount;
+        });
     }
-    const archived = Object.values(archivedRef.current || {});
-    if (activeTab === "liked") {
-      return archived
-        .filter((c) => (metaRef.current[c.id]?.likes || 0) > 0)
-        .sort(
-          (a, b) =>
-            (metaRef.current[b.id]?.likes || 0) -
-            (metaRef.current[a.id]?.likes || 0),
-        );
-    }
-    return archived
-      .filter((c) => (metaRef.current[c.id]?.dislikes || 0) > 0)
-      .sort(
-        (a, b) =>
-          (metaRef.current[b.id]?.dislikes || 0) -
-          (metaRef.current[a.id]?.dislikes || 0),
-      );
-  }, [carListings, scoredCars, activeTab, archiveVersion]);
+
+    return sortCarListings(listings, sortBy, sortDirection);
+  }, [carListings, scoredCars, activeTab, archiveVersion, sortBy, sortDirection]);
 
   const persistArchived = () => {
     try {
@@ -709,18 +732,18 @@ export default function Index() {
   };
 
   // Helper function to extract numeric value for sorting
-  const extractNumericValue = (value: string): number => {
-    if (!value) return 0;
-    const numbers = value.replace(/[^\d]/g, "");
-    return numbers ? parseInt(numbers) : 0;
-  };
+  function extractNumericValue(value: unknown): number {
+    if (value === null || value === undefined || value === "") return 0;
+    const numbers = String(value).replace(/[^\d]/g, "");
+    return numbers ? parseInt(numbers, 10) : 0;
+  }
 
   // Sorting function
-  const sortCarListings = (
+  function sortCarListings(
     cars: CarData[],
     sortBy: SortOption,
     direction: SortDirection,
-  ): CarData[] => {
+  ): CarData[] {
     if (sortBy === "none") return cars;
 
     return [...cars].sort((a, b) => {
@@ -754,17 +777,7 @@ export default function Index() {
         return bValue - aValue;
       }
     });
-  };
-
-  // Apply sorting whenever carListings or sort options change
-  React.useEffect(() => {
-    if (carListings.length > 0 && sortBy !== "none") {
-      const sortedCars = sortCarListings(carListings, sortBy, sortDirection);
-      if (JSON.stringify(sortedCars) !== JSON.stringify(carListings)) {
-        setListingsWithMeta(sortedCars);
-      }
-    }
-  }, [carListings, sortBy, sortDirection]);
+  }
 
   const filterImportedData = (data: CarData[]) => {
     return data.filter((car) => {
@@ -1400,16 +1413,16 @@ export default function Index() {
   const closeCompare = () => setShowCompareSheet(false);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-slate-950 dark:to-slate-900 transition-colors">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b">
+      <header className="bg-white/95 dark:bg-slate-900/95 shadow-sm border-b backdrop-blur">
         <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2 sm:space-x-3">
               <div className="p-1.5 sm:p-2 bg-blue-600 rounded-lg">
                 <Car className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
                 MelhorCarro
               </h1>
             </div>
@@ -1431,7 +1444,19 @@ export default function Index() {
                 <span className="sm:hidden">Importar</span>
               </label>
               <Button asChild variant="outline" size="sm">
-                <Link to="/ranking">Ranking</Link>
+                <Link to="/ranking" className="flex items-center gap-2">
+                  <Trophy className="h-4 w-4" />
+                  <span>Ranking</span>
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setIsDarkMode((dark) => !dark)}
+                aria-label={isDarkMode ? "Ativar modo claro" : "Ativar modo escuro"}
+                title={isDarkMode ? "Modo claro" : "Modo escuro"}
+              >
+                {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -1826,7 +1851,7 @@ export default function Index() {
                       }))
                     }
                   >
-                    {COR_OPTIONS.map((opt) => (
+                    {colorOptions.map((opt) => (
                       <option key={opt} value={opt}>
                         {opt || "Todas"}
                       </option>
@@ -2535,7 +2560,7 @@ export default function Index() {
                         setFilters((p) => ({ ...p, cor: e.target.value }))
                       }
                     >
-                      {COR_OPTIONS.map((opt) => (
+                      {colorOptions.map((opt) => (
                         <option key={opt} value={opt}>
                           {opt || "Todas"}
                         </option>
@@ -3155,6 +3180,11 @@ export default function Index() {
                               </span>
                             </div>
                           )}
+                          {car.cor && (
+                            <div className="flex items-center text-sm text-gray-700 bg-yellow-50 px-2 py-1 rounded">
+                              <span className="font-semibold">🎨 {car.cor}</span>
+                            </div>
+                          )}
                           {car.direcao && (
                             <div className="flex items-center text-sm text-gray-700 bg-pink-50 px-2 py-1 rounded">
                               <span className="font-semibold">
@@ -3650,9 +3680,15 @@ export default function Index() {
               {/* Link */}
               {selectedCarForDetails.link && selectedCarForDetails.link !== "#" && (
                 <Button
-                  onClick={() =>
-                    window.open(selectedCarForDetails.link, "_blank")
-                  }
+                  onClick={() => {
+                    if (/^https?:\/\//i.test(selectedCarForDetails.link)) {
+                      window.open(
+                        selectedCarForDetails.link,
+                        "_blank",
+                        "noopener,noreferrer",
+                      );
+                    }
+                  }}
                   className="w-full"
                   size="lg"
                 >

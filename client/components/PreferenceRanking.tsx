@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Gauge, CarFront, DoorOpen, CalendarDays, SlidersHorizontal } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export interface PreferenceRanking {
@@ -23,25 +23,25 @@ const CRITERIA = [
     key: "quilometragem" as const,
     label: "Quilometragem",
     description: "Quanto menor, melhor",
-    icon: "🛣️",
+    icon: Gauge,
   },
   {
     key: "potenciaMotor" as const,
     label: "Potência do Motor",
     description: "Quanto maior, melhor",
-    icon: "🏎️",
+    icon: CarFront,
   },
   {
     key: "portas" as const,
     label: "Portas",
     description: "Quantidade de portas",
-    icon: "🚪",
+    icon: DoorOpen,
   },
   {
     key: "ano" as const,
     label: "Ano",
     description: "Quanto mais recente, melhor",
-    icon: "📅",
+    icon: CalendarDays,
   },
 ];
 
@@ -69,7 +69,7 @@ export function PreferenceRankingComponent({
     <Card className="w-full">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          🎯 Suas Preferências de Busca
+          <><SlidersHorizontal className="h-5 w-5 text-primary" /> Suas Preferências de Busca</>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -93,14 +93,16 @@ export function PreferenceRankingComponent({
             return (
               <div
                 key={key}
-                className="space-y-3 p-4 rounded-lg border border-gray-200 bg-gray-50"
+                className="space-y-3 p-4 rounded-lg border border-border bg-muted/40"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <span className="text-2xl">{icon}</span>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      {React.createElement(icon, { className: "h-5 w-5" })}
+                    </span>
                     <div>
                       <Label className="text-base font-semibold">{label}</Label>
-                      <p className="text-sm text-gray-600">{description}</p>
+                      <p className="text-sm text-muted-foreground">{description}</p>
                     </div>
                   </div>
                   <div className="text-right">
