@@ -254,6 +254,11 @@ export default function Index() {
   const [bestCarId, setBestCarId] = React.useState<string | null>(null);
   const [scoredCars, setScoredCars] = React.useState<ScoredCar[]>([]);
 
+  // Track current image index for each car with multiple photos
+  const [imageIndexByCarId, setImageIndexByCarId] = React.useState<
+    Record<string, number>
+  >({});
+
   // API base (set at build time via VITE_API_BASE_URL). If empty, uses relative path.
   const API_BASE = ((import.meta.env as any).VITE_API_BASE_URL || "").trim();
   const getApiUrl = (path: string) => {
@@ -590,6 +595,31 @@ export default function Index() {
       .map((p) => p.trim())
       .filter((p) => p.length > 0);
     setForbiddenWords(parts);
+  };
+
+  const getCarImages = (car: CarData): string[] => {
+    if (car.imagens && car.imagens.length > 0) {
+      return car.imagens;
+    }
+    return [car.imagem];
+  };
+
+  const getCurrentCarImage = (car: CarData): string => {
+    const images = getCarImages(car);
+    const currentIndex = imageIndexByCarId[car.id] || 0;
+    return images[Math.min(currentIndex, images.length - 1)];
+  };
+
+  const nextImage = (carId: string, totalImages: number) => {
+    const current = imageIndexByCarId[carId] || 0;
+    const next = (current + 1) % totalImages;
+    setImageIndexByCarId((prev) => ({ ...prev, [carId]: next }));
+  };
+
+  const prevImage = (carId: string, totalImages: number) => {
+    const current = imageIndexByCarId[carId] || 0;
+    const prevIndex = (current - 1 + totalImages) % totalImages;
+    setImageIndexByCarId((prev) => ({ ...prev, [carId]: prevIndex }));
   };
 
   // Keep the raw input (with commas) in sync with the parsed array only when input is empty
@@ -2977,11 +3007,50 @@ export default function Index() {
                     onClick={() => window.open(car.link || "#", "_blank")}
                   >
                     <div className="relative">
-                      <img
-                        src={car.imagem}
-                        alt={car.nome}
-                        className="w-full h-40 sm:h-48 object-cover"
-                      />
+                      {(() => {
+                        const images = getCarImages(car);
+                        return (
+                          <>
+                            <img
+                              src={getCurrentCarImage(car)}
+                              alt={car.nome}
+                              className="w-full h-40 sm:h-48 object-cover"
+                              onError={(e) => {
+                                const img = e.target as HTMLImageElement;
+                                img.src =
+                                  "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop";
+                              }}
+                            />
+                            {images.length > 1 && (
+                              <>
+                                <button
+                                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-1 rounded-full transition-colors"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    prevImage(car.id, images.length);
+                                  }}
+                                  aria-label="Previous image"
+                                >
+                                  ❮
+                                </button>
+                                <button
+                                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-1 rounded-full transition-colors"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    nextImage(car.id, images.length);
+                                  }}
+                                  aria-label="Next image"
+                                >
+                                  ❯
+                                </button>
+                                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white text-xs px-2 py-1 rounded">
+                                  {(imageIndexByCarId[car.id] || 0) + 1}/{images.length}
+                                </div>
+                              </>
+                            )}
+                          </>
+                        );
+                      })()}
                       <Badge
                         className={`absolute top-2 sm:top-3 right-2 sm:right-3 text-xs sm:text-sm ${getPortalColor(car.portal)}`}
                       >
@@ -2997,6 +3066,12 @@ export default function Index() {
                       <h3 className="font-semibold text-base sm:text-lg mb-2 text-gray-900 line-clamp-2">
                         {car.nome}
                       </h3>
+
+                      {car.descricao && (
+                        <p className="text-sm text-gray-600 mb-3 line-clamp-3 bg-gray-50 p-2 rounded">
+                          {car.descricao}
+                        </p>
+                      )}
 
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <div className="flex items-center space-x-3 flex-wrap">
@@ -3228,11 +3303,28 @@ export default function Index() {
                                 window.open(c.link || "#", "_blank")
                               }
                             >
-                              <img
-                                src={c.imagem}
-                                alt={c.nome}
-                                className="w-full h-36 object-cover"
-                              />
+                              {(() => {
+                                const images = getCarImages(c);
+                                return (
+                                  <div className="relative">
+                                    <img
+                                      src={getCurrentCarImage(c)}
+                                      alt={c.nome}
+                                      className="w-full h-36 object-cover"
+                                      onError={(e) => {
+                                        const img = e.target as HTMLImageElement;
+                                        img.src =
+                                          "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop";
+                                      }}
+                                    />
+                                    {images.length > 1 && (
+                                      <div className="absolute bottom-1 left-1/2 -translate-x-1/2 bg-black/60 text-white text-xs px-2 py-1 rounded">
+                                        {(imageIndexByCarId[c.id] || 0) + 1}/{images.length}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })()}
                               <CardContent>
                                 <h4 className="font-semibold">{c.nome}</h4>
                                 <p>Valor: {c.valor}</p>

@@ -7,6 +7,7 @@ export interface CarData {
   km: string;
   localizacao: string;
   imagem: string;
+  imagens?: string[]; // Array of up to 5 photos for OLX imports
   link: string;
   portal: string;
   ano?: string;
@@ -267,6 +268,19 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
 
           const values = row.map((v: any) => (v || "").toString().trim());
 
+          // Extract multiple images (foto1, foto2, ... foto5 for OLX format)
+          const imagens: string[] = [];
+          for (let photoIdx = 1; photoIdx <= 5; photoIdx++) {
+            const photoUrl =
+              values[headers.indexOf(`foto${photoIdx}`)] ||
+              values[headers.indexOf(`imagem${photoIdx}`)] ||
+              values[headers.indexOf(`photo${photoIdx}`)] ||
+              values[headers.indexOf(`image${photoIdx}`)];
+            if (photoUrl) {
+              imagens.push(photoUrl);
+            }
+          }
+
           const car: CarData = {
             id: `imported-${i}-${Date.now()}`,
             nome:
@@ -295,16 +309,18 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
               values[headers.indexOf("portal")] ||
               values[headers.indexOf("fonte")] ||
               values[headers.indexOf("source")] ||
-              "Importado",
+              "OLX", // Default to OLX
             link:
               values[headers.indexOf("link")] ||
               values[headers.indexOf("url")] ||
               "#",
             imagem:
+              imagens[0] ||
               values[headers.indexOf("imagem")] ||
               values[headers.indexOf("image")] ||
               values[headers.indexOf("foto")] ||
               "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop",
+            imagens: imagens.length > 0 ? imagens : undefined,
             ano:
               values[headers.indexOf("ano")] ||
               values[headers.indexOf("year")] ||
