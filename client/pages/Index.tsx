@@ -3666,9 +3666,15 @@ export default function Index() {
               {/* Link */}
               {selectedCarForDetails.link && selectedCarForDetails.link !== "#" && (
                 <Button
-                  onClick={() =>
-                    window.open(selectedCarForDetails.link, "_blank")
-                  }
+                  onClick={() => {
+                    if (/^https?:\/\//i.test(selectedCarForDetails.link)) {
+                      window.open(
+                        selectedCarForDetails.link,
+                        "_blank",
+                        "noopener,noreferrer",
+                      );
+                    }
+                  }}
                   className="w-full"
                   size="lg"
                 >

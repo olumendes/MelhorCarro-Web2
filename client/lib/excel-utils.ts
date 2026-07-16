@@ -305,7 +305,7 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
             km: getValue("km", "quilometragem", "mileage", "odometro", "data") || "N/A",
             localizacao: getValue("localizacao", "local", "location", "cidade", "cidade uf") || "N/A",
             portal: getValue("portal", "fonte", "source") || "OLX",
-            link: getValue("link", "url", "url do anuncio", "link do anuncio") || "#",
+            link: getValue("item page link", "item_page_link", "link", "url", "url do anuncio", "link do anuncio") || "#",
             imagem: imagens[0] || getValue("imagem", "image", "foto", "photo", "url da imagem", "url imagem") || "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop",
             imagens: imagens.length > 0 ? imagens : undefined,
             ano: getValue("ano", "year", "ano modelo"),
